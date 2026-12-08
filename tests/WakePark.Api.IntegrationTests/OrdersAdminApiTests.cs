@@ -95,8 +95,10 @@ public sealed class OrdersAdminApiTests : IAsyncLifetime
 
         HttpResponseMessage list = await client.GetAsync(new Uri("/api/v1/billing/admin/orders", UriKind.Relative), TestContext.Current.CancellationToken);
         HttpResponseMessage payments = await client.GetAsync(new Uri("/api/v1/billing/admin/payments/unmatched", UriKind.Relative), TestContext.Current.CancellationToken);
+        HttpResponseMessage sales = await client.GetAsync(new Uri("/api/v1/billing/admin/sales", UriKind.Relative), TestContext.Current.CancellationToken);
 
         list.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        sales.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         payments.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
@@ -138,6 +140,13 @@ public sealed class OrdersAdminApiTests : IAsyncLifetime
         detail.Vouchers.Count.ShouldBe(2);
         detail.Vouchers.Select(v => v.Dedication).ShouldBe(["Pro Kristýnku", null]);
         detail.AccessToken.ShouldBe(paid.AccessToken);
+
+        // Tržby za rok: jen zaplacená objednávka, nečekající ani nesparovaná platba.
+        SalesSummaryDto sales = await GetAsync<SalesSummaryDto>(client, "/api/v1/billing/admin/sales");
+        sales.Year.ShouldBe(Today.Year);
+        SalesTotalDto czk = sales.Totals.Single();
+        (czk.Currency, czk.Orders, czk.TotalGross).ShouldBe(("CZK", 1, 1980m));
+        (czk.TotalNet + czk.TotalVat).ShouldBe(1980m);
 
         IReadOnlyList<UnmatchedPaymentDto> unmatched = await GetAsync<IReadOnlyList<UnmatchedPaymentDto>>(client, "/api/v1/billing/admin/payments/unmatched");
         unmatched.Single().Amount.ShouldBe(500m);

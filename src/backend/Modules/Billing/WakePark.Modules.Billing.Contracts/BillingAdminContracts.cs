@@ -2,6 +2,14 @@ namespace WakePark.Modules.Billing.Contracts;
 
 // Přehled objednávek v backoffice — jen čtení (ADR 0012).
 
+/// <summary>
+/// Tržby e-shopu v roce: zaplacené objednávky podle data zaplacení (v čase provozovatele).
+/// Po měnách — v praxi jen CZK; rok bez prodeje má <c>Totals</c> prázdné.
+/// </summary>
+public sealed record SalesSummaryDto(int Year, IReadOnlyList<SalesTotalDto> Totals);
+
+public sealed record SalesTotalDto(string Currency, int Orders, decimal TotalGross, decimal TotalVat, decimal TotalNet);
+
 /// <summary>Stránka seznamu objednávek, nejnovější první.</summary>
 public sealed record OrderListDto(IReadOnlyList<OrderListItemDto> Items, int Total, int Page, int PageSize);
 

@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetOrdersAdminQuery, OrderListDto>, GetOrdersAdminQueryHandler>();
         services.AddScoped<IQueryHandler<GetOrderAdminQuery, OrderAdminDetailDto>, GetOrderAdminQueryHandler>();
         services.AddScoped<IQueryHandler<GetUnmatchedPaymentsQuery, IReadOnlyList<UnmatchedPaymentDto>>, GetUnmatchedPaymentsQueryHandler>();
+        services.AddScoped<IQueryHandler<GetSalesSummaryQuery, SalesSummaryDto>, GetSalesSummaryQueryHandler>();
 
         return services;
     }

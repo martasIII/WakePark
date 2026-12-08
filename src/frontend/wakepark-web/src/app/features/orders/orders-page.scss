@@ -168,3 +168,36 @@
     }
   }
 }
+
+.sales {
+  display: inline-block;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container);
+
+  &__title {
+    margin: 0 0 0.25rem;
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &__total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    margin: 0;
+
+    strong {
+      font: var(--mat-sys-headline-small);
+    }
+  }
+
+  &__detail,
+  &__hint {
+    margin: 0.125rem 0 0;
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}

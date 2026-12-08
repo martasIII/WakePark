@@ -1,12 +1,32 @@
 <header class="orders__header">
   <h1>Objednávky</h1>
-  <p class="orders__hint">Objednávky z e-shopu na wake-dzban.cz. Jen přehled — změny zatím ručně.</p>
+  <p class="orders__hint">
+    Objednávky z e-shopu na wake-dzban.cz. Jen přehled — změny zatím ručně.
+  </p>
 </header>
+
+@if (sales.value(); as summary) {
+  <section class="sales" aria-labelledby="sales-title">
+    <h2 id="sales-title" class="sales__title">Tržby e-shopu {{ summary.year }}</h2>
+    @for (t of salesTotals(); track t.currency) {
+      <p class="sales__total">
+        <strong>{{ money(t.totalGross, t.currency) }}</strong>
+        <span>{{ paidLabel(t.orders) }}</span>
+      </p>
+      <p class="sales__detail">
+        bez DPH {{ money(t.totalNet, t.currency) }} · DPH {{ money(t.totalVat, t.currency) }}
+      </p>
+    }
+    <p class="sales__hint">Zaplacené objednávky podle data zaplacení, bez ohledu na filtr níže.</p>
+  </section>
+}
 
 @if (unmatched.value().length > 0) {
   <section class="unmatched" aria-labelledby="unmatched-title">
     <h2 id="unmatched-title">Platby k ručnímu vyřízení ({{ unmatched.value().length }})</h2>
-    <p class="unmatched__hint">Přišly na účet, ale nesedí variabilní symbol nebo částka. Objednávka se proto nezaplatila.</p>
+    <p class="unmatched__hint">
+      Přišly na účet, ale nesedí variabilní symbol nebo částka. Objednávka se proto nezaplatila.
+    </p>
     <ul class="unmatched__list">
       @for (payment of unmatched.value(); track payment.id) {
         <li class="unmatched__item">
@@ -48,7 +68,12 @@
 
   <mat-form-field class="orders__search" subscriptSizing="dynamic">
     <mat-label>Hledat</mat-label>
-    <input matInput type="search" placeholder="číslo, jméno, e-mail, firma" (input)="setSearch($any($event.target).value)" />
+    <input
+      matInput
+      type="search"
+      placeholder="číslo, jméno, e-mail, firma"
+      (input)="setSearch($any($event.target).value)"
+    />
   </mat-form-field>
 </div>
 
@@ -76,7 +101,9 @@
       <tbody>
         @for (order of list.items; track order.number) {
           <tr>
-            <td data-label="Číslo"><a [routerLink]="['/objednavky', order.number]">{{ order.number }}</a></td>
+            <td data-label="Číslo">
+              <a [routerLink]="['/objednavky', order.number]">{{ order.number }}</a>
+            </td>
             <td data-label="Objednáno">{{ dateTime(order.placedAtUtc) }}</td>
             <td data-label="Zákazník">
               {{ order.customerName }}
@@ -88,7 +115,9 @@
             <td data-label="Obsah">{{ order.summary }}</td>
             <td data-label="Celkem" class="num">{{ money(order.totalGross, order.currency) }}</td>
             <td data-label="Stav">
-              <span class="status" [attr.data-status]="order.status">{{ statusLabel(order.status) }}</span>
+              <span class="status" [attr.data-status]="order.status">{{
+                statusLabel(order.status)
+              }}</span>
               @if (order.paidAtUtc) {
                 <div class="muted">{{ dateTime(order.paidAtUtc) }}</div>
               }
@@ -100,9 +129,23 @@
 
     @if (pageCount() > 1) {
       <nav class="orders__pager" aria-label="Stránky">
-        <button mat-stroked-button type="button" [disabled]="page() <= 1" (click)="page.set(page() - 1)">Novější</button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="page() <= 1"
+          (click)="page.set(page() - 1)"
+        >
+          Novější
+        </button>
         <span>{{ page() }} / {{ pageCount() }} · {{ totalLabel() }}</span>
-        <button mat-stroked-button type="button" [disabled]="page() >= pageCount()" (click)="page.set(page() + 1)">Starší</button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="page() >= pageCount()"
+          (click)="page.set(page() + 1)"
+        >
+          Starší
+        </button>
       </nav>
     } @else {
       <p class="muted">{{ totalLabel() }}</p>

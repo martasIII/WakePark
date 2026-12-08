@@ -23,9 +23,22 @@ public interface IOrderRepository
         int take,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Součty zaplacených objednávek provozovatele s datem zaplacení v [<paramref name="fromUtc"/>,
+    /// <paramref name="toUtc"/>), po měnách. Sčítá databáze — objednávek můžou být tisíce.
+    /// </summary>
+    Task<IReadOnlyList<PaidTotals>> GetPaidTotalsAsync(
+        Guid enterpriseId,
+        DateTimeOffset fromUtc,
+        DateTimeOffset toUtc,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Nezaplacené objednávky založené před daným okamžikem.</summary>
     Task<IReadOnlyList<Order>> GetAwaitingPaymentPlacedBeforeAsync(DateTimeOffset placedBeforeUtc, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Součet zaplacených objednávek v jedné měně.</summary>
+public sealed record PaidTotals(string Currency, int Orders, decimal TotalGross, decimal TotalVat, decimal TotalNet);
 
 /// <summary>
 /// Přiděluje pořadí v číselné řadě objednávek. Musí být atomické — dvě objednávky ve stejnou

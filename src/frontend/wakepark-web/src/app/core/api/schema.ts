@@ -764,6 +764,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/admin/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tržby e-shopu za letošní rok
+         * @description Zaplacené objednávky podle data zaplacení v čase provozovatele, po měnách. Nezávisí na filtru seznamu.
+         */
+        get: operations["GetSalesSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/admin/payments/unmatched": {
         parameters: {
             query?: never;
@@ -1460,6 +1480,22 @@ export interface components {
          */
         ReservationSource: "Online" | "Desk" | "Phone";
         /** @description Otevírací doba jednoho dne. Oba časy null = ten den zavřeno. */
+        SalesSummaryDto: {
+            /** Format: int32 */
+            year: number | string;
+            totals: components["schemas"]["SalesTotalDto"][];
+        };
+        SalesTotalDto: {
+            currency: string;
+            /** Format: int32 */
+            orders: number | string;
+            /** Format: double */
+            totalGross: number | string;
+            /** Format: double */
+            totalVat: number | string;
+            /** Format: double */
+            totalNet: number | string;
+        };
         SetOperatingDayRequest: {
             /** Format: time */
             opensAt: null | string;
@@ -2867,6 +2903,26 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetSalesSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesSummaryDto"];
                 };
             };
         };

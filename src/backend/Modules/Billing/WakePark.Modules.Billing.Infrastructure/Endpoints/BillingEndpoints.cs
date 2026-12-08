@@ -92,6 +92,13 @@ public static class BillingEndpoints
             .Produces<OrderAdminDetailDto>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        admin.MapGet("/sales", (IQueryHandler<GetSalesSummaryQuery, SalesSummaryDto> handler, CancellationToken ct) =>
+                Ok(handler.HandleAsync(new GetSalesSummaryQuery(), ct)))
+            .WithName("GetSalesSummary")
+            .WithSummary("Tržby e-shopu za letošní rok")
+            .WithDescription("Zaplacené objednávky podle data zaplacení v čase provozovatele, po měnách. Nezávisí na filtru seznamu.")
+            .Produces<SalesSummaryDto>();
+
         admin.MapGet("/payments/unmatched", (IQueryHandler<GetUnmatchedPaymentsQuery, IReadOnlyList<UnmatchedPaymentDto>> handler, CancellationToken ct) =>
                 Ok(handler.HandleAsync(new GetUnmatchedPaymentsQuery(), ct)))
             .WithName("GetUnmatchedPayments")

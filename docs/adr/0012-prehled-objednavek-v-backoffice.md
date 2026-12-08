@@ -27,6 +27,14 @@ přes `Vouchers.Contracts` (`IVoucherDirectory`) — frontend volá jeden endpoi
 **Platby k ručnímu vyřízení** = pohyby ve stavu `Unmatched` (vypadají jako platba za
 objednávku, ale nesedí VS nebo částka). Spárované a nesouvisející pohyby se neukazují.
 
+### Doplněno 8. 12. 2026 — tržby za letošní rok
+
+Nad filtry kartička **„Tržby e-shopu {rok}“**: součet zaplacených objednávek s DPH, bez DPH,
+DPH a počet. Rok podle **data zaplacení v čase provozovatele** (platba 31. 12. ve 23:30 patří do
+starého roku), nezávisle na filtru a hledání v seznamu. Sčítá databáze (`GET …/admin/sales`),
+po měnách — v praxi jen CZK. Zrušené objednávky se nepočítají; zrušená, kterou zákazník
+přesto zaplatí, se stane zaplacenou a počítá se.
+
 ## Důsledky
 
 - Nové oprávnění doplní seeder při nasazení i do existující role Admin.

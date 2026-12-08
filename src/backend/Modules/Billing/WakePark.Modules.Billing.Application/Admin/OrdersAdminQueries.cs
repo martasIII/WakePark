@@ -23,6 +23,9 @@ public sealed record GetOrderAdminQuery(long Number) : IQuery<OrderAdminDetailDt
 
 public sealed record GetUnmatchedPaymentsQuery : IQuery<IReadOnlyList<UnmatchedPaymentDto>>;
 
+/// <summary>Tržby za letošní rok — nezávisle na filtru seznamu.</summary>
+public sealed record GetSalesSummaryQuery : IQuery<SalesSummaryDto>;
+
 internal sealed class GetOrdersAdminQueryHandler(IOrderRepository orders, ITenantContext tenant)
     : IQueryHandler<GetOrdersAdminQuery, OrderListDto>
 {
@@ -133,6 +136,35 @@ internal sealed class GetUnmatchedPaymentsQueryHandler(IBankTransactionRepositor
 
         return [.. unmatched.Select(t => new UnmatchedPaymentDto(
             t.Id, t.BookedOn, t.Amount, t.Currency, t.VariableSymbol, t.CounterpartyAccount, t.CounterpartyName, t.Message, t.Note))];
+    }
+}
+
+internal sealed class GetSalesSummaryQueryHandler(IOrderRepository orders, ITenantContext tenant, IClock clock, BillingOptions options)
+    : IQueryHandler<GetSalesSummaryQuery, SalesSummaryDto>
+{
+    public async Task<SalesSummaryDto> HandleAsync(GetSalesSummaryQuery query, CancellationToken cancellationToken = default)
+    {
+        Guid enterpriseId = OrdersAdmin.EnterpriseOf(tenant);
+
+        // Rok a jeho hranice v čase provozovatele: platba 31. 12. v 23:30 patří do starého roku.
+        TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById(options.TimeZoneId);
+        int year = TimeZoneInfo.ConvertTime(clock.UtcNow, zone).Year;
+        DateTimeOffset from = StartOfYearUtc(year, zone);
+        DateTimeOffset to = StartOfYearUtc(year + 1, zone);
+
+        IReadOnlyList<PaidTotals> totals = await orders
+            .GetPaidTotalsAsync(enterpriseId, from, to, cancellationToken)
+            .ConfigureAwait(false);
+
+        return new SalesSummaryDto(year, [.. totals
+            .OrderBy(t => t.Currency, StringComparer.Ordinal)
+            .Select(t => new SalesTotalDto(t.Currency, t.Orders, t.TotalGross, t.TotalVat, t.TotalNet))]);
+    }
+
+    private static DateTimeOffset StartOfYearUtc(int year, TimeZoneInfo zone)
+    {
+        DateTime local = new(year, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUniversalTime();
     }
 }
 

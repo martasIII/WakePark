@@ -64,6 +64,22 @@ internal sealed class OrderRepository(BillingDbContext dbContext) : IOrderReposi
         return (orders, total);
     }
 
+    public async Task<IReadOnlyList<PaidTotals>> GetPaidTotalsAsync(
+        Guid enterpriseId,
+        DateTimeOffset fromUtc,
+        DateTimeOffset toUtc,
+        CancellationToken cancellationToken = default) =>
+        await dbContext.Orders
+            .AsNoTracking()
+            .Where(o => o.EnterpriseId == enterpriseId
+                && o.Status == OrderStatus.Paid
+                && o.PaidAtUtc >= fromUtc
+                && o.PaidAtUtc < toUtc)
+            .GroupBy(o => o.Currency)
+            .Select(g => new PaidTotals(g.Key, g.Count(), g.Sum(o => o.TotalGross), g.Sum(o => o.TotalVat), g.Sum(o => o.TotalNet)))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<Order>> GetAwaitingPaymentPlacedBeforeAsync(
         DateTimeOffset placedBeforeUtc,
         CancellationToken cancellationToken = default) =>

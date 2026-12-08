@@ -7,7 +7,12 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 
-import { num, type OrderListDto, type UnmatchedPaymentDto } from '../../core/api/api';
+import {
+  num,
+  type OrderListDto,
+  type SalesSummaryDto,
+  type UnmatchedPaymentDto,
+} from '../../core/api/api';
 import { ORDER_STATUSES, date, dateTime, money, orderStatusLabel } from './order-format';
 
 const PAGE_SIZE = 25;
@@ -19,7 +24,14 @@ const PAGE_SIZE = 25;
 @Component({
   selector: 'wp-orders-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, RouterLink],
+  imports: [
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatProgressBarModule,
+    RouterLink,
+  ],
   templateUrl: './orders-page.html',
   styleUrl: './orders-page.scss',
 })
@@ -47,9 +59,25 @@ export class OrdersPage {
     return `/api/v1/billing/admin/orders?${params}`;
   });
 
-  protected readonly unmatched = httpResource<UnmatchedPaymentDto[]>(() => '/api/v1/billing/admin/payments/unmatched', {
-    defaultValue: [],
+  protected readonly unmatched = httpResource<UnmatchedPaymentDto[]>(
+    () => '/api/v1/billing/admin/payments/unmatched',
+    {
+      defaultValue: [],
+    },
+  );
+
+  /** Tržby za letošní rok — vždy ze všech zaplacených objednávek, filtr ani hledání je nemění. */
+  protected readonly sales = httpResource<SalesSummaryDto>(() => '/api/v1/billing/admin/sales');
+
+  /** Rok bez prodeje nemá žádný součet — ukáže se 0 Kč. */
+  protected readonly salesTotals = computed(() => {
+    const totals = this.sales.value()?.totals ?? [];
+    return totals.length > 0
+      ? totals
+      : [{ currency: 'CZK', orders: 0, totalGross: 0, totalVat: 0, totalNet: 0 }];
   });
+
+  protected readonly num = num;
 
   protected readonly total = computed(() => num(this.orders.value()?.total ?? 0));
 
@@ -59,10 +87,12 @@ export class OrdersPage {
   });
 
   /** „1 objednávka“, „3 objednávky“, „12 objednávek“. */
-  protected readonly totalLabel = computed(() => {
-    const total = this.total();
-    return `${total} ${total === 1 ? 'objednávka' : total >= 2 && total <= 4 ? 'objednávky' : 'objednávek'}`;
-  });
+  protected readonly totalLabel = computed(() => ordersLabel(this.total()));
+
+  protected readonly paidLabel = (count: number | string): string => {
+    const n = num(count);
+    return `${n} ${n === 1 ? 'zaplacená objednávka' : n >= 2 && n <= 4 ? 'zaplacené objednávky' : 'zaplacených objednávek'}`;
+  };
 
   protected setStatus(value: string): void {
     this.status.set(value);
@@ -77,4 +107,8 @@ export class OrdersPage {
       this.page.set(1);
     }, 300);
   }
+}
+
+function ordersLabel(count: number): string {
+  return `${count} ${count === 1 ? 'objednávka' : count >= 2 && count <= 4 ? 'objednávky' : 'objednávek'}`;
 }
