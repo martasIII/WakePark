@@ -7,6 +7,7 @@ using WakePark.Modules.Billing.Application.Abstractions;
 using WakePark.Modules.Billing.Application.Admin;
 using WakePark.Modules.Billing.Application.Customers;
 using WakePark.Modules.Billing.Application.Orders;
+using WakePark.Modules.Billing.Application.Payments;
 using WakePark.Modules.Billing.Contracts;
 using WakePark.Modules.Identity.Contracts;
 
@@ -105,6 +106,50 @@ public static class BillingEndpoints
             .WithSummary("Platby k ručnímu vyřízení")
             .WithDescription("Příchozí platby, které vypadají jako platba za objednávku, ale nesedí VS nebo částka.")
             .Produces<IReadOnlyList<UnmatchedPaymentDto>>();
+
+        // Ruční vyřízení plateb (ADR 0015) — kromě čtení objednávek i vlastní oprávnění.
+        string match = PermissionPolicies.For(Permissions.PaymentsMatch);
+
+        admin.MapGet("/orders/{number:long}/payment-candidates", (long number,
+                IQueryHandler<GetPaymentCandidatesQuery, IReadOnlyList<PaymentCandidateDto>> handler, CancellationToken ct) =>
+                Ok(handler.HandleAsync(new GetPaymentCandidatesQuery(number), ct)))
+            .WithName("GetPaymentCandidates")
+            .WithSummary("Platby, kterými jde objednávku ručně zaplatit")
+            .WithDescription("""
+                Nespárované i vyřazené („mimo e-shop“) platby s přesně stejnou částkou a měnou,
+                zaúčtované nejdřív den před objednávkou. U zaplacené objednávky prázdný seznam.
+                """)
+            .Produces<IReadOnlyList<PaymentCandidateDto>>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .RequireAuthorization(match);
+
+        admin.MapPost("/orders/{number:long}/payment", (long number, MatchPaymentRequest request,
+                ICommandHandler<MatchPaymentCommand, MatchedPaymentDto> handler, CancellationToken ct) =>
+                Ok(handler.HandleAsync(new MatchPaymentCommand(number, request.BankTransactionId), ct)))
+            .WithName("MatchPayment")
+            .WithSummary("Ručně spárovat platbu s objednávkou")
+            .WithDescription("""
+                Objednávka se zaplatí stejně jako při automatickém párování: daňový doklad,
+                poukazy a e-mail zákazníkovi. Jen přesná částka; jinak 422.
+                """)
+            .Produces<MatchedPaymentDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .RequireAuthorization(match);
+
+        admin.MapPost("/payments/{id:guid}/dismiss", async (Guid id,
+                ICommandHandler<DismissPaymentCommand, bool> handler, CancellationToken ct) =>
+            {
+                await handler.HandleAsync(new DismissPaymentCommand(id), ct).ConfigureAwait(false);
+                return Results.NoContent();
+            })
+            .WithName("DismissPayment")
+            .WithSummary("Vyřadit platbu k ručnímu vyřízení")
+            .WithDescription("Platba se e-shopu netýká (test, vráceno). Plátce a zpráva se zapomenou.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .RequireAuthorization(match);
     }
 
     private static async Task<IResult> Ok<T>(Task<T> result) => Results.Ok(await result.ConfigureAwait(false));

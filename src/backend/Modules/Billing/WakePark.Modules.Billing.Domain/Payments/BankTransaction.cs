@@ -109,6 +109,50 @@ public sealed class BankTransaction : AggregateRoot, ITenantOwned, IAuditable
         Message = null;
     }
 
+    /// <summary>
+    /// Provozovatel platbu ručně přiřadil k objednávce — typicky špatný nebo chybějící VS
+    /// (platba přes Wise, VS 0). Jde jen u platby k ručnímu vyřízení nebo vyřazené jako
+    /// „mimo e-shop“; o shodě částky a stavu objednávky rozhoduje aplikační vrstva.
+    /// </summary>
+    public void MatchManually(Guid orderId, string matchedBy, DateTimeOffset nowUtc)
+    {
+        if (Status is not (BankTransactionStatus.Unmatched or BankTransactionStatus.Ignored))
+        {
+            throw new DomainException(
+                "bank_transaction.not_matchable",
+                Status == BankTransactionStatus.Matched ? "Platba už je spárovaná s objednávkou." : "Platba ještě čeká na automatické párování.");
+        }
+
+        if (Amount <= 0m)
+        {
+            throw new DomainException("bank_transaction.not_matchable", "Odchozí pohyb nemůže zaplatit objednávku.");
+        }
+
+        Status = BankTransactionStatus.Matched;
+        OrderId = orderId;
+        Note = Truncate($"Ručně spárováno ({matchedBy}).");
+        ProcessedAtUtc = nowUtc;
+    }
+
+    /// <summary>
+    /// Provozovatel platbu k ručnímu vyřízení vyřídil mimo e-shop (testovací platba, vráceno
+    /// na účet…). Stejně jako u <see cref="MarkIgnored"/> se zapomene plátce a zpráva.
+    /// </summary>
+    public void Dismiss(string dismissedBy, DateTimeOffset nowUtc)
+    {
+        if (Status != BankTransactionStatus.Unmatched)
+        {
+            throw new DomainException("bank_transaction.not_dismissable", "Vyřadit jde jen platbu k ručnímu vyřízení.");
+        }
+
+        Status = BankTransactionStatus.Ignored;
+        Note = Truncate($"Vyřazeno ručně ({dismissedBy}).");
+        ProcessedAtUtc = nowUtc;
+        CounterpartyAccount = null;
+        CounterpartyName = null;
+        Message = null;
+    }
+
     private void Process(BankTransactionStatus status, Guid? orderId, string? note, DateTimeOffset nowUtc)
     {
         if (Status != BankTransactionStatus.Received)

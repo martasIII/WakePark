@@ -196,6 +196,68 @@ public sealed class OrdersAdminApiTests : IAsyncLifetime
         detail.TotalGross.ShouldBe(1684m);
     }
 
+    /// <summary>
+    /// Ruční vyřízení plateb (ADR 0015): platba přes Wise s VS 0 se vyřadí jako „mimo e-shop“,
+    /// admin ji v detailu objednávky najde podle částky a spáruje — objednávka se zaplatí
+    /// a dostane poukazy stejně jako při automatickém párování. Testovací 1 Kč jde vyřadit.
+    /// </summary>
+    [Fact]
+    public async Task Admin_rucne_sparuje_platbu_se_spatnym_VS_a_vyradi_testovaci_platbu()
+    {
+        using HttpClient client = CreateClient();
+        PlacedOrderDto order = await PlaceOrderAsync(client, "Dmytro Zinchenko", "dima@example.cz", 1, []);
+
+        _payments.Add(new BankTransactionData("w1", Today, 990m, "CZK", "0", "2554930102/2600", "WISE EUROPE SA", $"/Dmytro Zinchenko/{Vs(order)}"));
+        _payments.Add(new BankTransactionData("t1", Today, 1m, "CZK", Vs(order), "309992001/5500", "Martin", "test"));
+        _payments.Add(new BankTransactionData("x1", Today, 500m, "CZK", "0", null, null, null));
+        await SyncAndIssueVouchersAsync();
+
+        string candidatesPath = $"/api/v1/billing/admin/orders/{order.Number}/payment-candidates";
+        (await client.GetAsync(new Uri(candidatesPath, UriKind.Relative), TestContext.Current.CancellationToken))
+            .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+        await SignInAsync(client);
+        string xsrf = await XsrfTokenAsync(client);
+
+        // Jen přesná částka: Wise (990 Kč) ano, 1 Kč ani 500 Kč ne.
+        IReadOnlyList<PaymentCandidateDto> candidates = await GetAsync<IReadOnlyList<PaymentCandidateDto>>(client, candidatesPath);
+        PaymentCandidateDto wise = candidates.ShouldHaveSingleItem();
+        (wise.Amount, wise.VariableSymbol, wise.Status).ShouldBe((990m, "0", "Ignored"));
+
+        HttpResponseMessage matched = await PostAsync(client, xsrf, $"/api/v1/billing/admin/orders/{order.Number}/payment", new MatchPaymentRequest(wise.Id));
+        matched.StatusCode.ShouldBe(HttpStatusCode.OK, await matched.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        MatchedPaymentDto result = (await matched.Content.ReadFromJsonAsync<MatchedPaymentDto>(TestContext.Current.CancellationToken))!;
+
+        await _factory.Services.GetRequiredService<OutboxDispatcher<BillingDbContext>>().DispatchPendingAsync(TestContext.Current.CancellationToken);
+
+        OrderAdminDetailDto detail = await GetAsync<OrderAdminDetailDto>(client, $"/api/v1/billing/admin/orders/{order.Number}");
+        detail.Status.ShouldBe("Paid");
+        detail.InvoiceNumber.ShouldBe(result.InvoiceNumber);
+        detail.Payment!.Amount.ShouldBe(990m);
+        detail.Vouchers.Count.ShouldBe(1);
+
+        // Podruhé už zaplatit nejde a kandidáti nejsou.
+        (await PostAsync(client, xsrf, $"/api/v1/billing/admin/orders/{order.Number}/payment", new MatchPaymentRequest(wise.Id)))
+            .StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        (await GetAsync<IReadOnlyList<PaymentCandidateDto>>(client, candidatesPath)).ShouldBeEmpty();
+
+        // Testovací 1 Kč (nedoplatek) zmizí ze seznamu k ručnímu vyřízení.
+        UnmatchedPaymentDto test = (await GetAsync<IReadOnlyList<UnmatchedPaymentDto>>(client, "/api/v1/billing/admin/payments/unmatched")).ShouldHaveSingleItem();
+        (await PostAsync(client, xsrf, $"/api/v1/billing/admin/payments/{test.Id}/dismiss", null))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await GetAsync<IReadOnlyList<UnmatchedPaymentDto>>(client, "/api/v1/billing/admin/payments/unmatched")).ShouldBeEmpty();
+    }
+
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string xsrf, string path, object? body)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, new Uri(path, UriKind.Relative))
+        {
+            Content = body is null ? null : JsonContent.Create(body, body.GetType()),
+        };
+        request.Headers.Add("X-XSRF-TOKEN", xsrf);
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     private static string Vs(PlacedOrderDto order) => order.Number.ToString(System.Globalization.CultureInfo.InvariantCulture);

@@ -20,6 +20,7 @@ export const Permissions = {
   usersManage: 'users.manage',
   catalogManage: 'catalog.manage',
   ordersRead: 'orders.read',
+  paymentsMatch: 'payments.match',
 } as const;
 
 export type Permission = (typeof Permissions)[keyof typeof Permissions];

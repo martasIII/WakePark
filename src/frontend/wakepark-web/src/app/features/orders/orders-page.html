@@ -26,6 +26,7 @@
     <h2 id="unmatched-title">Platby k ručnímu vyřízení ({{ unmatched.value().length }})</h2>
     <p class="unmatched__hint">
       Přišly na účet, ale nesedí variabilní symbol nebo částka. Objednávka se proto nezaplatila.
+      Platbu za správnou částku spárujete v detailu objednávky.
     </p>
     <ul class="unmatched__list">
       @for (payment of unmatched.value(); track payment.id) {
@@ -46,6 +47,17 @@
           }
           @if (payment.note) {
             <div class="unmatched__note">{{ payment.note }}</div>
+          }
+          @if (canDismiss()) {
+            <button
+              mat-button
+              type="button"
+              class="unmatched__dismiss"
+              [disabled]="dismissing() === payment.id"
+              (click)="dismiss(payment)"
+            >
+              Vyřadit
+            </button>
           }
         </li>
       }

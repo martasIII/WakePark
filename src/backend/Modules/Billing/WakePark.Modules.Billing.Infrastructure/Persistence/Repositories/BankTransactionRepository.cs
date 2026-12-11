@@ -53,5 +53,28 @@ internal sealed class BankTransactionRepository(BillingDbContext dbContext) : IB
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public Task<BankTransaction?> GetForUpdateAsync(Guid enterpriseId, Guid id, CancellationToken cancellationToken = default) =>
+        dbContext.BankTransactions.FirstOrDefaultAsync(t => t.EnterpriseId == enterpriseId && t.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<BankTransaction>> GetMatchCandidatesAsync(
+        Guid enterpriseId,
+        decimal amount,
+        string currency,
+        DateOnly bookedFrom,
+        int take,
+        CancellationToken cancellationToken = default) =>
+        await dbContext.BankTransactions
+            .AsNoTracking()
+            .Where(t => t.EnterpriseId == enterpriseId
+                && (t.Status == BankTransactionStatus.Unmatched || t.Status == BankTransactionStatus.Ignored)
+                && t.Amount == amount
+                && t.Currency == currency
+                && t.BookedOn >= bookedFrom)
+            .OrderByDescending(t => t.BookedOn)
+            .ThenByDescending(t => t.CreatedAtUtc)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     public void Add(BankTransaction transaction) => dbContext.BankTransactions.Add(transaction);
 }

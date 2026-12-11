@@ -18,6 +18,22 @@ public interface IBankTransactionRepository
     /// <summary>Pohyby k ručnímu vyřízení (<see cref="BankTransactionStatus.Unmatched"/>), nejnovější první.</summary>
     Task<IReadOnlyList<BankTransaction>> GetUnmatchedAsync(Guid enterpriseId, int take, CancellationToken cancellationToken = default);
 
+    /// <summary>Pohyb ke změně (sledovaný) — pro ruční spárování a vyřazení.</summary>
+    Task<BankTransaction?> GetForUpdateAsync(Guid enterpriseId, Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Kandidáti na ruční spárování: <see cref="BankTransactionStatus.Unmatched"/> nebo
+    /// <see cref="BankTransactionStatus.Ignored"/>, přesná částka a měna, zaúčtované nejdřív
+    /// <paramref name="bookedFrom"/>. Nejnovější první.
+    /// </summary>
+    Task<IReadOnlyList<BankTransaction>> GetMatchCandidatesAsync(
+        Guid enterpriseId,
+        decimal amount,
+        string currency,
+        DateOnly bookedFrom,
+        int take,
+        CancellationToken cancellationToken = default);
+
     void Add(BankTransaction transaction);
 }
 

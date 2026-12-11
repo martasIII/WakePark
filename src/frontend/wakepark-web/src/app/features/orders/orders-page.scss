@@ -134,6 +134,10 @@
   &__note {
     font: var(--mat-sys-body-small);
   }
+
+  &__dismiss {
+    margin: 0.25rem 0 0 -0.75rem;
+  }
 }
 
 // Na mobilu tabulka jako karty pod sebou — popisek sloupce z data-label.

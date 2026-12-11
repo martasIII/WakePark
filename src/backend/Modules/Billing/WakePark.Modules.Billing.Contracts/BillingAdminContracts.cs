@@ -88,3 +88,25 @@ public sealed record UnmatchedPaymentDto(
     string? CounterpartyName,
     string? Message,
     string? Note);
+
+/// <summary>
+/// Platba, kterou lze ručně přiřadit k objednávce: přesně stejná částka a měna, přišla nejdřív
+/// den před objednávkou (kvůli půlnoci) a zatím nic nezaplatila. <c>Status</c>: <c>Unmatched</c> (k ručnímu vyřízení)
+/// nebo <c>Ignored</c> (vyřazená jako „mimo e-shop“ — bez plátce a zprávy).
+/// </summary>
+public sealed record PaymentCandidateDto(
+    Guid Id,
+    DateOnly BookedOn,
+    decimal Amount,
+    string Currency,
+    string? VariableSymbol,
+    string? CounterpartyAccount,
+    string? CounterpartyName,
+    string? Message,
+    string Status);
+
+/// <summary>Kterou platbou je objednávka zaplacená.</summary>
+public sealed record MatchPaymentRequest(Guid BankTransactionId);
+
+/// <summary>Výsledek ručního spárování: objednávka je zaplacená a má daňový doklad.</summary>
+public sealed record MatchedPaymentDto(long OrderNumber, string InvoiceNumber);

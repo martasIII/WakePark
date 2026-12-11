@@ -804,6 +804,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/admin/orders/{number}/payment-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platby, kterými jde objednávku ručně zaplatit
+         * @description Nespárované i vyřazené („mimo e-shop“) platby s přesně stejnou částkou a měnou, zaúčtované nejdřív den před objednávkou. U zaplacené objednávky prázdný seznam.
+         */
+        get: operations["GetPaymentCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/admin/orders/{number}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ručně spárovat platbu s objednávkou
+         * @description Objednávka se zaplatí stejně jako při automatickém párování: daňový doklad, poukazy a e-mail zákazníkovi. Jen přesná částka; jinak 422.
+         */
+        post: operations["MatchPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/admin/payments/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vyřadit platbu k ručnímu vyřízení
+         * @description Platba se e-shopu netýká (test, vráceno). Plátce a zpráva se zapomenou.
+         */
+        post: operations["DismissPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1577,6 +1637,32 @@ export interface components {
              * @description Kolik jezdců se v bloku vystřídá.
              */
             capacity: number | string;
+        };
+        /** @description Výsledek ručního spárování: objednávka je zaplacená a má daňový doklad. */
+        MatchedPaymentDto: {
+            /** Format: int64 */
+            orderNumber: number | string;
+            invoiceNumber: string;
+        };
+        /** @description Kterou platbou je objednávka zaplacená. */
+        MatchPaymentRequest: {
+            /** Format: uuid */
+            bankTransactionId: string;
+        };
+        /** @description Platba, kterou lze ručně přiřadit k objednávce (přesná částka a měna). `status`: `Unmatched` nebo `Ignored`. */
+        PaymentCandidateDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            bookedOn: string;
+            /** Format: double */
+            amount: number | string;
+            currency: string;
+            variableSymbol: null | string;
+            counterpartyAccount: null | string;
+            counterpartyName: null | string;
+            message: null | string;
+            status: string;
         };
         /** @description Platba, která vypadá jako platba za objednávku, ale nesedí — k ručnímu vyřízení. */
         UnmatchedPaymentDto: {
@@ -2943,6 +3029,119 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnmatchedPaymentDto"][];
+                };
+            };
+        };
+    };
+    GetPaymentCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number | string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCandidateDto"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MatchPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number | string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchedPaymentDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DismissPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

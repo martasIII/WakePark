@@ -76,6 +76,51 @@
     </section>
   </div>
 
+  @if (canMatch()) {
+    <section class="card match" aria-labelledby="match-title">
+      <h2 id="match-title">Platba se špatným variabilním symbolem</h2>
+      <p class="muted">
+        Zákazník zaplatil, ale bez správného VS (např. přes Wise s VS 0)? Najděte platbu podle částky
+        {{ money(o.totalGross, o.currency) }} a ověřte ji ve výpisu z banky.
+      </p>
+      @if (!searching()) {
+        <button mat-stroked-button type="button" (click)="searching.set(true)">Najít platbu</button>
+      } @else {
+        @if (candidates.isLoading()) {
+          <mat-progress-bar mode="indeterminate" />
+        } @else if (candidates.error()) {
+          <p class="error" role="alert">Platby se nepodařilo načíst.</p>
+        } @else if ((candidates.value() ?? []).length === 0) {
+          <p>Žádná nespárovaná platba {{ money(o.totalGross, o.currency) }} od data objednávky nepřišla.</p>
+        } @else {
+          <ul class="candidates">
+            @for (c of candidates.value(); track c.id) {
+              <li>
+                <div>
+                  <strong>{{ money(c.amount, c.currency) }}</strong> · {{ date(c.bookedOn) }} · VS {{ c.variableSymbol || '—' }}
+                  <div class="muted">
+                    {{ c.counterpartyName || (c.status === 'Ignored' ? 'plátce se u plateb mimo e-shop neukládá' : 'neznámý plátce') }}
+                    @if (c.counterpartyAccount) {
+                      · {{ c.counterpartyAccount }}
+                    }
+                    @if (c.message) {
+                      <br />Zpráva: {{ c.message }}
+                    }
+                  </div>
+                </div>
+                <button mat-flat-button type="button" [disabled]="matching()" (click)="match(c)">Spárovat</button>
+              </li>
+            }
+          </ul>
+        }
+        @if (matchError(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+        <button mat-button type="button" (click)="searching.set(false)">Zavřít</button>
+      }
+    </section>
+  }
+
   <section class="card">
     <h2>Položky</h2>
     <table class="lines">

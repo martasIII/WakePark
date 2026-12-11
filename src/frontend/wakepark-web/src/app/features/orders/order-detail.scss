@@ -139,3 +139,18 @@ dd {
     color: #6b4e00;
   }
 }
+
+.candidates {
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}

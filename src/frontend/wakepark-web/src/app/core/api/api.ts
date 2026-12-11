@@ -34,6 +34,8 @@ export type OrderAdminDetailDto = Schemas['OrderAdminDetailDto'];
 export type OrderVoucherDto = Schemas['OrderVoucherDto'];
 export type UnmatchedPaymentDto = Schemas['UnmatchedPaymentDto'];
 export type SalesSummaryDto = Schemas['SalesSummaryDto'];
+export type PaymentCandidateDto = Schemas['PaymentCandidateDto'];
+export type MatchedPaymentDto = Schemas['MatchedPaymentDto'];
 
 // Katalog a akční slevy (ADR 0009, 0014)
 export type CatalogAdminDto = Schemas['CatalogAdminDto'];

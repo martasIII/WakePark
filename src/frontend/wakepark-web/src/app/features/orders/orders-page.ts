@@ -1,10 +1,11 @@
 import { httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 
 import {
@@ -13,7 +14,11 @@ import {
   type SalesSummaryDto,
   type UnmatchedPaymentDto,
 } from '../../core/api/api';
+import { Permissions } from '../../core/auth/auth.models';
+import { AuthService } from '../../core/auth/auth.service';
+import { problemMessage } from '../../shared/problem';
 import { ORDER_STATUSES, date, dateTime, money, orderStatusLabel } from './order-format';
+import { PaymentsApi } from './payments-api';
 
 const PAGE_SIZE = 25;
 
@@ -93,6 +98,35 @@ export class OrdersPage {
     const n = num(count);
     return `${n} ${n === 1 ? 'zaplacená objednávka' : n >= 2 && n <= 4 ? 'zaplacené objednávky' : 'zaplacených objednávek'}`;
   };
+
+  private readonly auth = inject(AuthService);
+  private readonly payments = inject(PaymentsApi);
+  private readonly snackBar = inject(MatSnackBar);
+
+  /** Vyřazovat platby smí jen ten, kdo je smí i párovat (ADR 0015). */
+  protected readonly canDismiss = computed(() => this.auth.has(Permissions.paymentsMatch));
+  protected readonly dismissing = signal<string | null>(null);
+
+  /** Platba se e-shopu netýká (test, vráceno na účet) — zmizí ze seznamu k ručnímu vyřízení. */
+  protected async dismiss(payment: UnmatchedPaymentDto): Promise<void> {
+    const confirmed = confirm(
+      `Vyřadit platbu ${money(payment.amount, payment.currency)} z ${date(payment.bookedOn)}?\n\n` +
+        'Zmizí ze seznamu k ručnímu vyřízení a plátce se zapomene. Žádnou objednávku nezaplatí.',
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    this.dismissing.set(payment.id);
+    try {
+      await this.payments.dismiss(payment.id);
+      this.unmatched.reload();
+    } catch (error) {
+      this.snackBar.open(problemMessage(error), 'OK', { duration: 8000 });
+    } finally {
+      this.dismissing.set(null);
+    }
+  }
 
   protected setStatus(value: string): void {
     this.status.set(value);

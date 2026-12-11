@@ -31,6 +31,9 @@ public static class Permissions
     /// <summary>Přehled objednávek e-shopu a plateb — osobní údaje zákazníků, jen Admin (ADR 0012).</summary>
     public const string OrdersRead = "orders.read";
 
+    /// <summary>Ručně spárovat platbu s objednávkou nebo ji vyřadit — vystaví doklad a poukazy, jen Admin (ADR 0015).</summary>
+    public const string PaymentsMatch = "payments.match";
+
     /// <summary>Testovací prostředí UAT (kopie ostrých dat) — jen Admin.</summary>
     public const string UatAccess = "uat.access";
 
@@ -49,6 +52,7 @@ public static class Permissions
         [UsersManage] = "Spravovat uživatele a jejich role",
         [CatalogManage] = "Spravovat produkty, kategorie a ceny",
         [OrdersRead] = "Zobrazit objednávky e-shopu a platby",
+        [PaymentsMatch] = "Ručně spárovat nebo vyřadit platbu e-shopu",
         [UatAccess] = "Přístup do testovacího prostředí (UAT)",
     };
 }

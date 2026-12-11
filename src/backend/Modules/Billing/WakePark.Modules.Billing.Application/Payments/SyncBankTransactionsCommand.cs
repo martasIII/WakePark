@@ -1,7 +1,6 @@
 using WakePark.BuildingBlocks.Application.Abstractions;
 using WakePark.BuildingBlocks.Application.Messaging;
 using WakePark.Modules.Billing.Application.Abstractions;
-using WakePark.Modules.Billing.Domain.Invoices;
 using WakePark.Modules.Billing.Domain.Orders;
 using WakePark.Modules.Billing.Domain.Payments;
 
@@ -77,16 +76,10 @@ internal sealed class SyncBankTransactionsCommandHandler(
             switch (decision.Outcome)
             {
                 case PaymentMatching.Outcome.Matched:
-                    order!.MarkPaid(now, transaction.Id);
-                    transaction.MarkMatched(order.Id, now);
-                    invoices.Add(Invoice.Issue(
-                        order,
-                        Seller(options.Seller),
-                        today.Year,
-                        await invoiceNumbers.NextSequenceAsync(command.EnterpriseId, today.Year, ct).ConfigureAwait(false),
-                        // Kolem půlnoci může banka zaúčtovat „zítra“ — doklad nesmí být vystaven před DUZP.
-                        issuedOn: transaction.BookedOn > today ? transaction.BookedOn : today,
-                        taxableSupplyOn: transaction.BookedOn));
+                    await OrderSettlement
+                        .PayAsync(order!, transaction, invoices, invoiceNumbers, options, today, now, ct)
+                        .ConfigureAwait(false);
+                    transaction.MarkMatched(order!.Id, now);
                     matched++;
                     break;
                 case PaymentMatching.Outcome.Unmatched:
@@ -103,7 +96,4 @@ internal sealed class SyncBankTransactionsCommandHandler(
 
         return new BankSyncResult(downloaded.Count, added, matched, unmatched, ignored);
     }
-
-    private static InvoiceParty Seller(SellerOptions seller) =>
-        new(seller.Name, seller.CompanyId, seller.VatId, seller.Address, seller.Registration);
 }
