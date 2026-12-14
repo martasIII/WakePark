@@ -156,4 +156,14 @@ internal sealed class InvoiceRepository(BillingDbContext dbContext) : IInvoiceRe
 
     public Task<Invoice?> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default) =>
         dbContext.Invoices.AsNoTracking().FirstOrDefaultAsync(i => i.OrderId == orderId, cancellationToken);
+
+    public async Task<IReadOnlyList<Invoice>> ListByTaxableSupplyAsync(
+        Guid enterpriseId, DateOnly firstDay, DateOnly lastDay, CancellationToken cancellationToken = default) =>
+        await dbContext.Invoices
+            .AsNoTracking()
+            .Where(i => i.EnterpriseId == enterpriseId && i.TaxableSupplyOn >= firstDay && i.TaxableSupplyOn <= lastDay)
+            .OrderBy(i => i.Year)
+            .ThenBy(i => i.Sequence)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 }

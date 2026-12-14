@@ -23,3 +23,4 @@ Rozhodnutí se **nepřepisují**. Když se změní, přidá se nové ADR, které
 | [0013](0013-testovaci-prostredi-uat.md) | Testovací prostředí UAT s kopií ostrých dat, jen pro Admina | Přijato |
 | [0014](0014-akcni-slevy-v-e-shopu.md) | Akční slevy v e-shopu: procento na kategorii, celé dny, bez překryvu | Přijato |
 | [0015](0015-rucni-parovani-plateb.md) | Ruční párování a vyřazení plateb e-shopu: od objednávky, jen přesná částka, jen Admin | Přijato |
+| [0016](0016-export-danovych-dokladu.md) | Export vydaných daňových dokladů: ZIP s PDF a přehledem CSV, období podle DUZP, jen Admin | Přijato |

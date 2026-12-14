@@ -40,6 +40,7 @@ public static class NotificationsModule
         services.AddScoped<IEmailSender, MailKitEmailSender>();
         services.AddSingleton<IQrCodeImage, QrCodeImage>();
         services.AddSingleton<IDocumentRenderer, QuestPdfDocumentRenderer>();
+        services.AddSingleton<Billing.Contracts.IInvoicePdfRenderer, InvoicePdfRenderer>();
         services.AddNotificationsApplication();
 
         // E-maily se připravují vždy; odesílají se, jen když je to výslovně zapnuté.

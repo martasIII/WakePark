@@ -2,6 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -17,6 +18,7 @@ import {
 import { Permissions } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemMessage } from '../../shared/problem';
+import { InvoiceExportDialog } from './invoice-export-dialog';
 import { ORDER_STATUSES, date, dateTime, money, orderStatusLabel } from './order-format';
 import { PaymentsApi } from './payments-api';
 
@@ -102,6 +104,14 @@ export class OrdersPage {
   private readonly auth = inject(AuthService);
   private readonly payments = inject(PaymentsApi);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
+
+  /** Export dokladů pro účetní (ADR 0016) — jen Admin. */
+  protected readonly canExport = computed(() => this.auth.has(Permissions.invoicesExport));
+
+  protected openExport(): void {
+    this.dialog.open(InvoiceExportDialog, { width: '32rem', maxWidth: '95vw' });
+  }
 
   /** Vyřazovat platby smí jen ten, kdo je smí i párovat (ADR 0015). */
   protected readonly canDismiss = computed(() => this.auth.has(Permissions.paymentsMatch));

@@ -1,0 +1,14 @@
+.hint {
+  margin-top: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

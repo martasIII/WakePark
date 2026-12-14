@@ -6,6 +6,7 @@ using WakePark.BuildingBlocks.Application.Messaging;
 using WakePark.Modules.Billing.Application.Abstractions;
 using WakePark.Modules.Billing.Application.Admin;
 using WakePark.Modules.Billing.Application.Customers;
+using WakePark.Modules.Billing.Application.Invoices;
 using WakePark.Modules.Billing.Application.Orders;
 using WakePark.Modules.Billing.Application.Payments;
 using WakePark.Modules.Billing.Contracts;
@@ -106,6 +107,23 @@ public static class BillingEndpoints
             .WithSummary("Platby k ručnímu vyřízení")
             .WithDescription("Příchozí platby, které vypadají jako platba za objednávku, ale nesedí VS nebo částka.")
             .Produces<IReadOnlyList<UnmatchedPaymentDto>>();
+
+        // Export vydaných dokladů pro účetní (ADR 0016).
+        admin.MapGet("/invoices/export", async (DateOnly from, DateOnly to,
+                IQueryHandler<ExportInvoicesQuery, InvoiceExportFile> handler, CancellationToken ct) =>
+            {
+                InvoiceExportFile file = await handler.HandleAsync(new ExportInvoicesQuery(from, to), ct).ConfigureAwait(false);
+                return Results.File(file.Content, "application/zip", file.FileName);
+            })
+            .WithName("ExportInvoices")
+            .WithSummary("Vydané daňové doklady za období jako ZIP")
+            .WithDescription("""
+                Doklady s DUZP od–do (obě meze včetně, nejvýš rok): PDF každého dokladu a přehled
+                `prehled.csv` (středníky, UTF-8, základ a DPH po sazbách). Prázdné období = ZIP jen s přehledem.
+                """)
+            .Produces(StatusCodes.Status200OK, contentType: "application/zip")
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .RequireAuthorization(PermissionPolicies.For(Permissions.InvoicesExport));
 
         // Ruční vyřízení plateb (ADR 0015) — kromě čtení objednávek i vlastní oprávnění.
         string match = PermissionPolicies.For(Permissions.PaymentsMatch);

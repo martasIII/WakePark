@@ -7,6 +7,10 @@ public interface IInvoiceRepository
     void Add(Invoice invoice);
 
     Task<Invoice?> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default);
+
+    /// <summary>Doklady s DUZP v období (obě meze včetně), podle čísla.</summary>
+    Task<IReadOnlyList<Invoice>> ListByTaxableSupplyAsync(
+        Guid enterpriseId, DateOnly firstDay, DateOnly lastDay, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

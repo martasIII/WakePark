@@ -34,6 +34,9 @@ public static class Permissions
     /// <summary>Ručně spárovat platbu s objednávkou nebo ji vyřadit — vystaví doklad a poukazy, jen Admin (ADR 0015).</summary>
     public const string PaymentsMatch = "payments.match";
 
+    /// <summary>Stáhnout vydané daňové doklady za období (ZIP s PDF a přehledem) — jen Admin (ADR 0016).</summary>
+    public const string InvoicesExport = "invoices.export";
+
     /// <summary>Testovací prostředí UAT (kopie ostrých dat) — jen Admin.</summary>
     public const string UatAccess = "uat.access";
 
@@ -53,6 +56,7 @@ public static class Permissions
         [CatalogManage] = "Spravovat produkty, kategorie a ceny",
         [OrdersRead] = "Zobrazit objednávky e-shopu a platby",
         [PaymentsMatch] = "Ručně spárovat nebo vyřadit platbu e-shopu",
+        [InvoicesExport] = "Exportovat vydané daňové doklady e-shopu",
         [UatAccess] = "Přístup do testovacího prostředí (UAT)",
     };
 }

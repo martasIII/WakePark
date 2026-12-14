@@ -1,0 +1,32 @@
+<h2 mat-dialog-title>Export daňových dokladů</h2>
+
+<mat-dialog-content>
+  <p class="hint">
+    Vydané doklady e-shopu podle data uskutečnění zdanitelného plnění (DUZP). ZIP obsahuje PDF
+    každého dokladu a přehled <code>prehled.csv</code> pro účetní.
+  </p>
+
+  <div class="range">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>DUZP od</mat-label>
+      <input matInput type="date" [ngModel]="from()" (ngModelChange)="from.set($event)" required />
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>DUZP do</mat-label>
+      <input matInput type="date" [ngModel]="to()" (ngModelChange)="to.set($event)" required />
+    </mat-form-field>
+  </div>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Zavřít</button>
+  @if (error()) {
+    <button mat-flat-button type="button" disabled>Stáhnout ZIP</button>
+  } @else {
+    <a mat-flat-button [href]="href()" download>Stáhnout ZIP</a>
+  }
+</mat-dialog-actions>

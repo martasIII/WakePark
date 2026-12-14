@@ -21,6 +21,7 @@ export const Permissions = {
   catalogManage: 'catalog.manage',
   ordersRead: 'orders.read',
   paymentsMatch: 'payments.match',
+  invoicesExport: 'invoices.export',
 } as const;
 
 export type Permission = (typeof Permissions)[keyof typeof Permissions];

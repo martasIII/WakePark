@@ -31,6 +31,9 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetUnmatchedPaymentsQuery, IReadOnlyList<UnmatchedPaymentDto>>, GetUnmatchedPaymentsQueryHandler>();
         services.AddScoped<IQueryHandler<GetSalesSummaryQuery, SalesSummaryDto>, GetSalesSummaryQueryHandler>();
 
+        // Export vydaných dokladů (ADR 0016)
+        services.AddScoped<IQueryHandler<ExportInvoicesQuery, InvoiceExportFile>, ExportInvoicesQueryHandler>();
+
         // Ruční vyřízení plateb (ADR 0015)
         services.AddScoped<IQueryHandler<GetPaymentCandidatesQuery, IReadOnlyList<PaymentCandidateDto>>, GetPaymentCandidatesQueryHandler>();
         services.AddScoped<ICommandHandler<MatchPaymentCommand, MatchedPaymentDto>, MatchPaymentCommandHandler>();

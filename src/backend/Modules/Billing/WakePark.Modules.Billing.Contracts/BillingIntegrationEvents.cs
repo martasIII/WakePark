@@ -45,6 +45,15 @@ public interface IInvoiceDirectory
     Task<InvoiceDto?> GetByOrderAsync(Guid orderId, CancellationToken cancellationToken = default);
 }
 
+/// <summary>
+/// PDF daňového dokladu. Billing ho potřebuje pro export, vyrábí ho modul Notifications
+/// (stejné PDF jako příloha e-mailu) — rozhraní je tady, aby Billing nezávisel na Notifications.
+/// </summary>
+public interface IInvoicePdfRenderer
+{
+    byte[] Render(InvoiceDto invoice);
+}
+
 /// <summary>Čtení objednávky pro ostatní moduly.</summary>
 public interface IOrderDirectory
 {

@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -246,6 +248,34 @@ public sealed class OrdersAdminApiTests : IAsyncLifetime
         (await PostAsync(client, xsrf, $"/api/v1/billing/admin/payments/{test.Id}/dismiss", null))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await GetAsync<IReadOnlyList<UnmatchedPaymentDto>>(client, "/api/v1/billing/admin/payments/unmatched")).ShouldBeEmpty();
+    }
+
+    /// <summary>Export dokladů pro účetní (ADR 0016): ZIP se skutečným PDF z QuestPDF a přehledem.</summary>
+    [Fact]
+    public async Task Admin_stahne_ZIP_s_vydanymi_doklady_za_obdobi()
+    {
+        using HttpClient client = CreateClient();
+        PlacedOrderDto order = await PlaceOrderAsync(client, "Jana Nováková", "jana@example.cz", 1, []);
+        _payments.Add(new BankTransactionData("e1", Today, 990m, "CZK", Vs(order), "123/0100", "Jana", null));
+        await SyncAndIssueVouchersAsync();
+
+        string path = string.Create(CultureInfo.InvariantCulture, $"/api/v1/billing/admin/invoices/export?from={Today:yyyy-MM-dd}&to={Today:yyyy-MM-dd}");
+        (await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken))
+            .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+        await SignInAsync(client);
+        HttpResponseMessage response = await client.GetAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/zip");
+        using ZipArchive zip = new(await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken), ZipArchiveMode.Read);
+        ZipArchiveEntry pdf = zip.Entries.Where(e => e.Name.EndsWith(".pdf", StringComparison.Ordinal)).ShouldHaveSingleItem();
+        pdf.Length.ShouldBeGreaterThan(1000);
+        zip.GetEntry("prehled.csv").ShouldNotBeNull();
+
+        string reversed = string.Create(CultureInfo.InvariantCulture, $"/api/v1/billing/admin/invoices/export?from={Today:yyyy-MM-dd}&to={Today.AddDays(-1):yyyy-MM-dd}");
+        (await client.GetAsync(new Uri(reversed, UriKind.Relative), TestContext.Current.CancellationToken))
+            .StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
     }
 
     private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string xsrf, string path, object? body)

@@ -1,8 +1,11 @@
 <header class="orders__header">
-  <h1>Objednávky</h1>
-  <p class="orders__hint">
-    Objednávky z e-shopu na wake-dzban.cz. Jen přehled — změny zatím ručně.
-  </p>
+  <div class="orders__title">
+    <h1>Objednávky</h1>
+    @if (canExport()) {
+      <button mat-stroked-button type="button" (click)="openExport()">Export dokladů</button>
+    }
+  </div>
+  <p class="orders__hint">Objednávky z e-shopu na wake-dzban.cz.</p>
 </header>
 
 @if (sales.value(); as summary) {
